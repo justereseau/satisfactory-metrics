@@ -3,16 +3,15 @@ package exporter
 import (
 	"strconv"
 
-	"github.com/go-kit/log"
-	"github.com/go-kit/log/level"
 	"github.com/prometheus/client_golang/prometheus"
+	"log/slog"
 )
 
 var MaxTrainPowerConsumption = 110.0
 
 type TrainCollector struct {
 	frmTarget string
-	logger    log.Logger
+	logger    *slog.Logger
 }
 
 type TrainCar struct {
@@ -36,7 +35,7 @@ type TrainDetails struct {
 	MaxPayloadMass  float64    `json:"MaxPayloadMass"`
 }
 
-func NewTrainCollector(frmApiAddress string, logger log.Logger) *TrainCollector {
+func NewTrainCollector(frmApiAddress string, logger *slog.Logger) *TrainCollector {
 	return &TrainCollector{
 		frmTarget: frmApiAddress + "/getTrains",
 		logger:    logger,
@@ -49,7 +48,7 @@ func (c *TrainCollector) Collect(ch chan<- prometheus.Metric) {
 	details := []TrainDetails{}
 	err := retrieveData(c.frmTarget, &details)
 	if err != nil {
-		level.Error(c.logger).Log("msg", "Error reading trains statistics from Ficsit Metrics", "err", err)
+		c.logger.Error("Error reading trains statistics from Ficsit Metrics", "err", err)
 		return
 	}
 
@@ -85,7 +84,7 @@ func (c *TrainCollector) Collect(ch chan<- prometheus.Metric) {
 			ch <- prometheus.MustNewConstMetric(TrainDrivingStatus, prometheus.GaugeValue, 2, d.TrainName)
 		default:
 			ch <- prometheus.MustNewConstMetric(TrainDrivingStatus, prometheus.GaugeValue, -1, d.TrainName)
-			c.logger.Log("msg", "Unknown train status", "status", d.Status)
+			c.logger.Warn("Unknown train status", "status", d.Status)
 		}
 
 	}

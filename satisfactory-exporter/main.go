@@ -2,16 +2,17 @@ package main
 
 import (
 	"flag"
+	"log/slog"
 	"net/http"
+	"os"
 	"strings"
 	"time"
 
-	"github.com/go-kit/log/level"
 	"github.com/justereseau/satisfactory-metrics/satisfactory-exporter/exporter"
 	"github.com/prometheus/client_golang/prometheus"
+	"github.com/prometheus/client_golang/prometheus/collectors/version"
 	"github.com/prometheus/client_golang/prometheus/promhttp"
-	"github.com/prometheus/common/promlog"
-	"github.com/prometheus/common/version"
+	"github.com/prometheus/common/promslog"
 )
 
 // Define constants
@@ -23,7 +24,7 @@ const (
 // Define parameters
 var (
 	listenAddress = flag.String("web.listen-address", "127.0.0.1:9100", "Address to listen on for web interface and telemetry.")
-	logLevel      = flag.String("log.level", "info", "Only log messages with the given severity or above. One of: [debug, info, warn, error, none]")
+	logLevel      = flag.String("log.level", "info", "Only log messages with the given severity or above. One of: [debug, info, warn, error]")
 	frmApiAddress = flag.String("frm.listen-address", "http://localhost:8080", "Address of Ficsit Remote Monitoring webserver")
 )
 
@@ -31,11 +32,14 @@ func main() {
 	// Get parameters
 	flag.Parse()
 
-	allowedLogLevel := &promlog.AllowedLevel{}
-	allowedLogLevel.Set(*logLevel)
-	logger := promlog.New(&promlog.Config{Level: allowedLogLevel})
+	logLvl := promslog.NewLevel()
+	if err := logLvl.Set(*logLevel); err != nil {
+		slog.Error("Invalid log level", "err", err)
+		os.Exit(1)
+	}
+	logger := promslog.New(&promslog.Config{Level: logLvl})
 
-	level.Info(logger).Log("msg", "Starting "+exporter_name+"_exporter.")
+	logger.Info("Starting " + exporter_name + "_exporter.")
 
 	prometheus.MustRegister(version.NewCollector(exporter_name + "_exporter"))
 
@@ -55,13 +59,13 @@ func main() {
 
 	http.HandleFunc("/metrics", func(w http.ResponseWriter, r *http.Request) {
 		start := time.Now()
-		level.Debug(logger).Log("msg", "Starting scrape")
+		logger.Debug("Starting scrape")
 
 		registry := prometheus.NewRegistry()
 
 		// Get enabled collectors from request
 		enabledCollectors := r.URL.Query().Get("collect")
-		level.Debug(logger).Log("msg", "Enabled collectors: ", enabledCollectors)
+		logger.Debug("Enabled collectors", "collectors", enabledCollectors)
 
 		if enabledCollectors == "all" || enabledCollectors == "" {
 			enabledCollectors = "production,power,factory_building,vehicle,drone_station,vehicle_station,train,train_station,player"
@@ -87,18 +91,18 @@ func main() {
 			case "player":
 				registry.MustRegister(exporter.NewPlayerCollector(*frmApiAddress, logger))
 			default:
-				level.Warn(logger).Log("msg", "Unknown collector", "collector", collector)
+				logger.Warn("Unknown collector", "collector", collector)
 			}
 		}
 
 		h := promhttp.HandlerFor(registry, promhttp.HandlerOpts{})
 		h.ServeHTTP(w, r)
-		level.Debug(logger).Log("msg", "Scrape done.", "duration", time.Since(start).Seconds())
+		logger.Debug("Scrape done.", "duration", time.Since(start).Seconds())
 	})
 
-	level.Info(logger).Log("msg", "Starting to listen.", "address", *listenAddress)
+	logger.Info("Starting to listen.", "address", *listenAddress)
 	err := http.ListenAndServe(*listenAddress, nil)
 	if err != nil {
-		level.Error(logger).Log("msg", "Failed to start http server.", "err", err)
+		logger.Error("Failed to start http server.", "err", err)
 	}
 }

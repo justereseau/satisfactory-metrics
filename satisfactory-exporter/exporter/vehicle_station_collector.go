@@ -3,16 +3,15 @@ package exporter
 import (
 	"strconv"
 
-	"github.com/go-kit/log"
-	"github.com/go-kit/log/level"
 	"github.com/prometheus/client_golang/prometheus"
+	"log/slog"
 )
 
 var VehicleStationPowerConsumption = 20.0
 
 type VehicleStationCollector struct {
 	frmTarget string
-	logger    log.Logger
+	logger    *slog.Logger
 }
 
 type VehicleStationDetails struct {
@@ -21,7 +20,7 @@ type VehicleStationDetails struct {
 	PowerInfo PowerInfo `json:"PowerInfo"`
 }
 
-func NewVehicleStationCollector(frmApiAddress string, logger log.Logger) *VehicleStationCollector {
+func NewVehicleStationCollector(frmApiAddress string, logger *slog.Logger) *VehicleStationCollector {
 	return &VehicleStationCollector{
 		frmTarget: frmApiAddress + "/getTruckStation",
 		logger:    logger,
@@ -34,7 +33,7 @@ func (c *VehicleStationCollector) Collect(ch chan<- prometheus.Metric) {
 	details := []VehicleStationDetails{}
 	err := retrieveData(c.frmTarget, &details)
 	if err != nil {
-		level.Error(c.logger).Log("msg", "Error reading vehicle station statistics from Ficsit Metrics", "err", err)
+		c.logger.Error("Error reading vehicle station statistics from Ficsit Metrics", "err", err)
 		return
 	}
 

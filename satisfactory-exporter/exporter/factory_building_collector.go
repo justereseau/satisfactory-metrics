@@ -4,18 +4,17 @@ import (
 	"math"
 	"strconv"
 
-	"github.com/go-kit/log"
-	"github.com/go-kit/log/level"
 	"github.com/pierrre/geohash"
 	"github.com/prometheus/client_golang/prometheus"
+	"log/slog"
 )
 
 type FactoryBuildingCollector struct {
 	frmTarget string
-	logger    log.Logger
+	logger    *slog.Logger
 }
 
-func NewFactoryBuildingCollector(frmApiAddress string, logger log.Logger) *FactoryBuildingCollector {
+func NewFactoryBuildingCollector(frmApiAddress string, logger *slog.Logger) *FactoryBuildingCollector {
 	return &FactoryBuildingCollector{
 		frmTarget: frmApiAddress + "/getFactory",
 		logger:    logger,
@@ -28,7 +27,7 @@ func (c *FactoryBuildingCollector) Collect(ch chan<- prometheus.Metric) {
 	details := []BuildingDetail{}
 	err := retrieveData(c.frmTarget, &details)
 	if err != nil {
-		level.Error(c.logger).Log("msg", "Error reading building statistics from Ficsit Metrics", "err", err)
+		c.logger.Error("Error reading building statistics from Ficsit Metrics", "err", err)
 		return
 	}
 

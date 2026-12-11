@@ -3,14 +3,13 @@ package exporter
 import (
 	"strconv"
 
-	"github.com/go-kit/log"
-	"github.com/go-kit/log/level"
 	"github.com/prometheus/client_golang/prometheus"
+	"log/slog"
 )
 
 type DroneStationCollector struct {
 	frmTarget string
-	logger    log.Logger
+	logger    *slog.Logger
 }
 
 type DroneStationDetails struct {
@@ -45,7 +44,7 @@ type DroneStationDetails struct {
 	PowerInfo              PowerInfo `json:"PowerInfo"`
 }
 
-func NewDroneStationCollector(frmApiAddress string, logger log.Logger) *DroneStationCollector {
+func NewDroneStationCollector(frmApiAddress string, logger *slog.Logger) *DroneStationCollector {
 	return &DroneStationCollector{
 		frmTarget: frmApiAddress + "/getDroneStation",
 		logger:    logger,
@@ -58,7 +57,7 @@ func (c *DroneStationCollector) Collect(ch chan<- prometheus.Metric) {
 	details := []DroneStationDetails{}
 	err := retrieveData(c.frmTarget, &details)
 	if err != nil {
-		level.Error(c.logger).Log("msg", "Error reading drone statistics from Ficsit Metrics", "err", err)
+		c.logger.Error("Error reading drone statistics from Ficsit Metrics", "err", err)
 		return
 	}
 

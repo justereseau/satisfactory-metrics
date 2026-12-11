@@ -3,9 +3,8 @@ package exporter
 import (
 	"strconv"
 
-	"github.com/go-kit/log"
-	"github.com/go-kit/log/level"
 	"github.com/prometheus/client_golang/prometheus"
+	"log/slog"
 )
 
 var (
@@ -15,7 +14,7 @@ var (
 
 type TrainStationCollector struct {
 	frmTarget string
-	logger    log.Logger
+	logger    *slog.Logger
 }
 
 type CargoPlatform struct {
@@ -32,7 +31,7 @@ type TrainStationDetails struct {
 	PowerInfo      PowerInfo       `json:"PowerInfo"`
 }
 
-func NewTrainStationCollector(frmApiAddress string, logger log.Logger) *TrainStationCollector {
+func NewTrainStationCollector(frmApiAddress string, logger *slog.Logger) *TrainStationCollector {
 	return &TrainStationCollector{
 		frmTarget: frmApiAddress + "/getTrainStation",
 		logger:    logger,
@@ -45,7 +44,7 @@ func (c *TrainStationCollector) Collect(ch chan<- prometheus.Metric) {
 	details := []TrainStationDetails{}
 	err := retrieveData(c.frmTarget, &details)
 	if err != nil {
-		level.Error(c.logger).Log("msg", "Error reading train station statistics from Ficsit Metrics", "err", err)
+		c.logger.Error("Error reading train station statistics from Ficsit Metrics", "err", err)
 		return
 	}
 

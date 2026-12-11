@@ -3,8 +3,7 @@ package exporter
 import (
 	"strconv"
 
-	"github.com/go-kit/log"
-	"github.com/go-kit/log/level"
+	"log/slog"
 
 	"github.com/prometheus/client_golang/prometheus"
 )
@@ -16,7 +15,7 @@ type PowerInfo struct {
 
 type PowerCollector struct {
 	frmTarget string
-	logger    log.Logger
+	logger    *slog.Logger
 }
 
 type PowerDetails struct {
@@ -32,7 +31,7 @@ type PowerDetails struct {
 	FuseTriggered       bool    `json:"FuseTriggered"`
 }
 
-func NewPowerCollector(frmApiAddress string, logger log.Logger) *PowerCollector {
+func NewPowerCollector(frmApiAddress string, logger *slog.Logger) *PowerCollector {
 	return &PowerCollector{
 		frmTarget: frmApiAddress + "/getPower",
 		logger:    logger,
@@ -44,7 +43,7 @@ func (c *PowerCollector) Collect(ch chan<- prometheus.Metric) {
 	details := []PowerDetails{}
 	err := retrieveData(c.frmTarget, &details)
 	if err != nil {
-		level.Error(c.logger).Log("msg", "Error reading power statistics from Ficsit Metrics", "err", err)
+		c.logger.Error("Error reading power statistics from Ficsit Metrics", "err", err)
 		return
 	}
 
