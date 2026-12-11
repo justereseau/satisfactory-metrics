@@ -39,7 +39,7 @@ jobs:
         run: go build -o satisfactory-metadata -ldflags "-s -w" main.go
 
       - name: Upload artifact
-        uses: actions/upload-artifact@v3
+        uses: actions/upload-artifact@v7
         with:
           name: satisfactory-metadata-${{ matrix.GOOS }}-${{ matrix.GOARCH }}
           path: ./satisfactory-metadata/satisfactory-metadata
