@@ -3,14 +3,13 @@ package exporter
 import (
 	"fmt"
 
-	"github.com/go-kit/log"
-	"github.com/go-kit/log/level"
 	"github.com/prometheus/client_golang/prometheus"
+	"log/slog"
 )
 
 type PlayerCollector struct {
 	frmTarget string
-	logger    log.Logger
+	logger    *slog.Logger
 }
 
 type TagColor struct {
@@ -30,7 +29,7 @@ type PlayerDetails struct {
 	TagColor   TagColor `json:"TagColor"`
 }
 
-func NewPlayerCollector(frmApiAddress string, logger log.Logger) *PlayerCollector {
+func NewPlayerCollector(frmApiAddress string, logger *slog.Logger) *PlayerCollector {
 	return &PlayerCollector{
 		frmTarget: frmApiAddress + "/getPlayer",
 		logger:    logger,
@@ -43,7 +42,7 @@ func (c *PlayerCollector) Collect(ch chan<- prometheus.Metric) {
 	details := []PlayerDetails{}
 	err := retrieveData(c.frmTarget, &details)
 	if err != nil {
-		level.Error(c.logger).Log("msg", "Error reading trains statistics from Ficsit Metrics", "err", err)
+		c.logger.Error("Error reading trains statistics from Ficsit Metrics", "err", err)
 		return
 	}
 

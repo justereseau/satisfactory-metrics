@@ -1,14 +1,13 @@
 package exporter
 
 import (
-	"github.com/go-kit/log"
-	"github.com/go-kit/log/level"
 	"github.com/prometheus/client_golang/prometheus"
+	"log/slog"
 )
 
 type ProductionCollector struct {
 	frmTarget string
-	logger    log.Logger
+	logger    *slog.Logger
 }
 
 type ProductionDetails struct {
@@ -21,7 +20,7 @@ type ProductionDetails struct {
 	MaxConsumed        float64 `json:"MaxConsumed"`
 }
 
-func NewProductionCollector(frmApiAddress string, logger log.Logger) *ProductionCollector {
+func NewProductionCollector(frmApiAddress string, logger *slog.Logger) *ProductionCollector {
 	return &ProductionCollector{
 		frmTarget: frmApiAddress + "/getProdStats",
 		logger:    logger,
@@ -34,7 +33,7 @@ func (c *ProductionCollector) Collect(ch chan<- prometheus.Metric) {
 	details := []ProductionDetails{}
 	err := retrieveData(c.frmTarget, &details)
 	if err != nil {
-		level.Error(c.logger).Log("msg", "Error reading production statistics from Ficsit Metrics", "err", err)
+		c.logger.Error("Error reading production statistics from Ficsit Metrics", "err", err)
 		return
 	}
 
